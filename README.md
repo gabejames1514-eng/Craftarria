@@ -2,7 +2,9 @@
 
 A small, native 3D block-building game made with Godot 4. It is a project folder,
 not a browser game. The world is larger, blocks have procedural pixel textures,
-and falling off the terrain leads to a safe landing instead of death or respawning.
+and each saved world has a deterministic procedural seed that generates its terrain,
+caves, ores, trees, decorations, and enemies. Falling off the terrain leads to a safe
+landing instead of death or respawning.
 The survival mode has caves, a day/night cycle, placeable torches, limited block
 stacks, visible copper tools, progressive mining cracks, and three enemies:
 slimes, cave bats, and cave spiders. Deep copper veins can be mined with the

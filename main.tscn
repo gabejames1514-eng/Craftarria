@@ -1,6 +1,6 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene format=3 uid="uid://d3i5j2a1w7n8r"]
 
-[ext_resource type="Script" path="res://scripts/main.gd" id="1_main"]
+[ext_resource type="Script" uid="uid://qqujdv7y1chb" path="res://scripts/main.gd" id="1_main"]
 
-[node name="LittleWorlds" type="Node3D"]
+[node name="Craftarria" type="Node3D" unique_id=405303533]
 script = ExtResource("1_main")

@@ -20,10 +20,15 @@ var world_edits: Dictionary = {}
 var active_slot_id := "world_1"
 var world_seed := DEFAULT_WORLD_SEED
 var world_save_path := "user://little_worlds_world_1.json"
+var terrain_noise := FastNoiseLite.new()
+var detail_noise := FastNoiseLite.new()
+var biome_noise := FastNoiseLite.new()
 var cave_noise := FastNoiseLite.new()
 var ore_noise := FastNoiseLite.new()
 var iron_noise := FastNoiseLite.new()
 var gold_noise := FastNoiseLite.new()
+var entrance_x := 5.0
+var entrance_z := 0.0
 var cave_crystal_materials: Array[StandardMaterial3D] = []
 var mushroom_stem_material: StandardMaterial3D
 var mushroom_cap_material: StandardMaterial3D
@@ -222,19 +227,41 @@ func set_mining_overlay(cell: Vector3i, stage: int) -> void:
 
 
 func height_at(x: int, z: int) -> int:
-	var phase := 0.0
-	if world_seed != DEFAULT_WORLD_SEED:
-		phase = float(absi(world_seed) % 6283) / 1000.0
-	return int(floor(
-		2.2
-		+ sin(float(x) * 0.39 + phase) * 0.85
-		+ cos(float(z) * 0.33 - phase * 0.7) * 0.75
-		+ sin(float(x + z) * 0.21 + phase * 0.4) * 0.6
-	))
+	var large := terrain_noise.get_noise_2d(float(x), float(z))
+	var detail := detail_noise.get_noise_2d(float(x), float(z))
+	var height := 1.0 + large * 5.0 + detail * 1.4
+
+	# Keep the world origin safe and level enough for the first landing.
+	if abs(x) <= 4 and abs(z) <= 4:
+		var blend := clampf((6.0 - sqrt(float(x * x + z * z))) / 6.0, 0.0, 1.0)
+		height = lerpf(height, 2.0, blend)
+	return int(floor(clampf(height, -3.0, 7.0)))
+
+
+func surface_type_at(x: int, z: int) -> String:
+	var top := height_at(x, z)
+	if top <= 0:
+		return "sand"
+	var biome := biome_noise.get_noise_2d(float(x), float(z))
+	if biome > 0.48:
+		return "dirt"
+	return "grass"
 
 
 func configure_world_noise() -> void:
 	var seed_offset := world_seed - DEFAULT_WORLD_SEED
+	terrain_noise.seed = 314159 + seed_offset
+	terrain_noise.frequency = 0.025
+	terrain_noise.fractal_type = FastNoiseLite.FRACTAL_FBM
+	terrain_noise.fractal_octaves = 4
+	detail_noise.seed = 271828 + seed_offset
+	detail_noise.frequency = 0.09
+	detail_noise.fractal_type = FastNoiseLite.FRACTAL_FBM
+	detail_noise.fractal_octaves = 3
+	biome_noise.seed = 161803 + seed_offset
+	biome_noise.frequency = 0.018
+	biome_noise.fractal_type = FastNoiseLite.FRACTAL_FBM
+	biome_noise.fractal_octaves = 3
 	cave_noise.seed = 19873 + seed_offset
 	cave_noise.frequency = 0.09
 	cave_noise.fractal_octaves = 3
@@ -247,19 +274,22 @@ func configure_world_noise() -> void:
 	gold_noise.seed = 94117 + seed_offset
 	gold_noise.frequency = 0.24
 	gold_noise.fractal_octaves = 1
+	var entrance_rng := RandomNumberGenerator.new()
+	entrance_rng.seed = world_seed
+	entrance_x = float(entrance_rng.randi_range(-20, 20))
+	entrance_z = float(entrance_rng.randi_range(-20, 20))
 
 
 func generate_world() -> void:
 	for x in range(-WORLD_RADIUS, WORLD_RADIUS + 1):
 		for z in range(-WORLD_RADIUS, WORLD_RADIUS + 1):
 			var top := height_at(x, z)
-			var edge: bool = abs(x) > WORLD_RADIUS - 2 or abs(z) > WORLD_RADIUS - 2
 			for y in range(-WORLD_DEPTH, top + 1):
 				if is_cave_space(x, y, z, top):
 					continue
 				var type := "stone"
 				if y == top:
-					type = "sand" if edge else "grass"
+					type = surface_type_at(x, z)
 				elif y >= top - 2:
 					type = "dirt"
 				elif y <= -4:
@@ -277,62 +307,33 @@ func generate_world() -> void:
 		for z in range(-WORLD_RADIUS + 3, WORLD_RADIUS - 2, 5):
 			if abs(x) <= 4 and abs(z) <= 4:
 				continue
-			if abs(x - 5) <= 3 and abs(z) <= 3:
+			var tree_x := x + rng.randi_range(-1, 1)
+			var tree_z := z + rng.randi_range(-1, 1)
+			if surface_type_at(tree_x, tree_z) != "grass":
 				continue
-			if rng.randf() < 0.42:
-				make_tree(x, z)
+			if rng.randf() < 0.48:
+				make_tree(tree_x, tree_z)
 	decorate_caves()
 
 
 func is_cave_space(x: int, y: int, z: int, surface_height: int) -> bool:
-	var entrance_x := float(x - 5) / 1.8
-	var entrance_z := float(z) / 1.8
-	var entrance_shaft := entrance_x * entrance_x + entrance_z * entrance_z < 1.0
-	if entrance_shaft and y >= -7:
+	var entrance_dx := float(x) - entrance_x
+	var entrance_dz := float(z) - entrance_z
+	var entrance_distance := entrance_dx * entrance_dx + entrance_dz * entrance_dz
+	if entrance_distance < 4.0 and y >= -7:
 		return true
 	if y >= surface_height - 3 or y <= -WORLD_DEPTH + 1:
 		return false
-
-	var room_a_x := float(x) / 7.0
-	var room_a_y := float(y + 8) / 4.0
-	var room_a_z := float(z) / 7.0
-	var room_a := room_a_x * room_a_x + room_a_y * room_a_y + room_a_z * room_a_z < 1.0
-	var room_b_x := float(x - 15) / 6.0
-	var room_b_y := float(y + 12) / 3.5
-	var room_b_z := float(z - 11) / 6.0
-	var room_b := room_b_x * room_b_x + room_b_y * room_b_y + room_b_z * room_b_z < 1.0
-	var room_c_x := float(x + 17) / 6.0
-	var room_c_y := float(y + 10) / 3.0
-	var room_c_z := float(z) / 6.0
-	var room_c := room_c_x * room_c_x + room_c_y * room_c_y + room_c_z * room_c_z < 1.0
-	var room_d_x := float(x - 11) / 5.0
-	var room_d_y := float(y + 13) / 3.0
-	var room_d_z := float(z - 20) / 6.0
-	var room_d := room_d_x * room_d_x + room_d_y * room_d_y + room_d_z * room_d_z < 1.0
-	if room_a or room_b or room_c or room_d:
-		return true
-
-	var tunnel_a_y := -8.5 + sin(float(x) * 0.19) * 1.5
-	var tunnel_a_z := sin(float(x) * 0.14) * 2.2
-	var tunnel_a_vertical := (float(y) - tunnel_a_y) / 2.0
-	var tunnel_a_lateral := (float(z) - tunnel_a_z) / 2.2
-	var tunnel_a := absf(float(x)) < 28.0 and (
-		tunnel_a_vertical * tunnel_a_vertical + tunnel_a_lateral * tunnel_a_lateral < 1.0
-	)
-	var tunnel_b_x := 10.0 + sin(float(z) * 0.16) * 4.0
-	var tunnel_b_y := -11.5 + cos(float(z) * 0.13) * 1.2
-	var tunnel_b_lateral := (float(x) - tunnel_b_x) / 2.2
-	var tunnel_b_vertical := (float(y) - tunnel_b_y) / 1.8
-	var tunnel_b := absf(float(z)) < 27.0 and (
-		tunnel_b_lateral * tunnel_b_lateral + tunnel_b_vertical * tunnel_b_vertical < 1.0
-	)
-	var noise_cave := absf(cave_noise.get_noise_3d(float(x), float(y), float(z))) < 0.1
-	return tunnel_a or tunnel_b or noise_cave
+	var warped_x := float(x) + cave_noise.get_noise_2d(float(z), float(y)) * 3.0
+	var warped_z := float(z) + cave_noise.get_noise_2d(float(y), float(x)) * 3.0
+	var noise_cave := absf(cave_noise.get_noise_3d(warped_x, float(y), warped_z)) < 0.13
+	var large_room := absf(cave_noise.get_noise_3d(warped_x * 0.55, float(y) * 0.8, warped_z * 0.55)) < 0.07
+	return noise_cave or large_room
 
 
 func decorate_caves() -> void:
 	var rng := RandomNumberGenerator.new()
-	rng.seed = 613807
+	rng.seed = world_seed + 613807
 	for x in range(-WORLD_RADIUS + 2, WORLD_RADIUS - 1, 2):
 		for z in range(-WORLD_RADIUS + 2, WORLD_RADIUS - 1, 2):
 			for y in range(-WORLD_DEPTH + 2, -3):
@@ -542,29 +543,35 @@ func schedule_save() -> void:
 
 
 func spawn_enemies(player: CharacterBody3D) -> void:
-	var surface_spawns: Array[Dictionary] = [
-		{"type": "slime", "x": 10, "z": 4},
-		{"type": "slime", "x": -14, "z": -8},
-		{"type": "slime", "x": 22, "z": -16}
-	]
-	for spawn in surface_spawns:
-		var x: int = spawn["x"]
-		var z: int = spawn["z"]
-		var position := Vector3(x, float(height_at(x, z)) + 0.53, z)
-		add_enemy(str(spawn["type"]), position, player)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = world_seed + 104729
 
-	var cave_spawns: Array[Dictionary] = [
-		{"type": "cave_slime", "x": 0, "z": 0, "height": 0.0},
-		{"type": "cave_slime", "x": 14, "z": 11, "height": 0.0},
-		{"type": "cave_bat", "x": -17, "z": 0, "height": 1.6},
-		{"type": "cave_spider", "x": 11, "z": 20, "height": 0.0}
-	]
-	for spawn in cave_spawns:
-		var floor_position := find_cave_floor(int(spawn["x"]), int(spawn["z"]))
-		if floor_position.y > 0.0:
+	for index in range(5):
+		var x := rng.randi_range(-WORLD_RADIUS + 8, WORLD_RADIUS - 8)
+		var z := rng.randi_range(-WORLD_RADIUS + 8, WORLD_RADIUS - 8)
+		if abs(x) <= 6 and abs(z) <= 6:
+			x += 12
+		var surface_position := Vector3(
+			float(x),
+			float(height_at(x, z)) + 0.53,
+			float(z)
+		)
+		add_enemy("slime", surface_position, player)
+
+	var cave_types := ["cave_slime", "cave_slime", "cave_bat", "cave_spider"]
+	for index in range(cave_types.size()):
+		var found_floor := Vector3(0, 1000.0, 0)
+		for attempt in range(60):
+			var x := rng.randi_range(-WORLD_RADIUS + 4, WORLD_RADIUS - 4)
+			var z := rng.randi_range(-WORLD_RADIUS + 4, WORLD_RADIUS - 4)
+			found_floor = find_cave_floor(x, z)
+			if found_floor.y < 0.0:
+				break
+		if found_floor.y >= 0.0:
 			continue
-		floor_position.y += float(spawn["height"])
-		add_enemy(str(spawn["type"]), floor_position, player)
+		if cave_types[index] == "cave_bat":
+			found_floor.y += 1.6
+		add_enemy(cave_types[index], found_floor, player)
 
 
 func find_cave_floor(x: int, z: int) -> Vector3:
