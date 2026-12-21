@@ -1,4 +1,4 @@
-# Little Worlds
+# Craftarria
 
 A small, native 3D block-building game made with Godot 4. It is a project folder,
 not a browser game. The world is larger, blocks have procedural pixel textures,
