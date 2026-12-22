@@ -150,7 +150,8 @@ const LOOK_SENSITIVITY = 0.0022
 
 var voxel_world: GridMap
 var selected_item := 0
-var camera: Camera3D
+@onready var camera: Camera3D = $Camera3D
+@onready var held_tool_root: Node3D = $Camera3D/HeldToolRoot
 var hotbar_slots: Array[PanelContainer] = []
 var hotbar_name_labels: Array[Label] = []
 var hotbar_icon_swatches: Array[ColorRect] = []
@@ -195,7 +196,6 @@ var crafting_output_count: Label
 var crafting_ingredients: VBoxContainer
 var crafting_status: Label
 var craft_action_button: Button
-var held_tool_root: Node3D
 var inventory: Dictionary = {}
 var health := 100
 var recapture_after_crafting := false
@@ -213,33 +213,38 @@ var mining_crack_stage := -1
 var mining_warning := ""
 var enemy_swing_delay := 0.0
 var depth_refresh_timer := 0.0
+var mine_sound_timer := 0.0
+var audio_manager: Node
 
 
 func _ready() -> void:
 	collision_mask = 7
-	var capsule := CapsuleShape3D.new()
-	capsule.radius = 0.32
-	capsule.height = 1.8
-	var collision := CollisionShape3D.new()
-	collision.shape = capsule
-	collision.position.y = 0.9
-	add_child(collision)
-
-	camera = Camera3D.new()
-	camera.position.y = 1.62
-	camera.current = true
-	add_child(camera)
-	held_tool_root = Node3D.new()
-	held_tool_root.position = Vector3(0.48, -0.42, -0.72)
-	held_tool_root.rotation = Vector3(deg_to_rad(-12), deg_to_rad(-14), deg_to_rad(20))
-	camera.add_child(held_tool_root)
-
+	audio_manager = get_tree().get_first_node_in_group("audio_manager")
+	configure_default_input_actions()
 	initialize_inventory()
 	append_tiered_recipes()
 	make_hud()
 	initialize_save_slots()
 	tree_exiting.connect(save_current_slot)
 	update_held_tool()
+
+
+func configure_default_input_actions() -> void:
+	add_default_key_action("move_left", KEY_A)
+	add_default_key_action("move_right", KEY_D)
+	add_default_key_action("move_forward", KEY_W)
+	add_default_key_action("move_back", KEY_S)
+	add_default_key_action("jump", KEY_SPACE)
+	add_default_key_action("sprint", KEY_SHIFT)
+
+
+func add_default_key_action(action_name: String, keycode: Key) -> void:
+	if InputMap.has_action(action_name):
+		return
+	InputMap.add_action(action_name)
+	var key_event := InputEventKey.new()
+	key_event.physical_keycode = keycode
+	InputMap.action_add_event(action_name, key_event)
 
 
 func spawn_at(ground_height: int) -> void:
@@ -1585,13 +1590,14 @@ func _process(delta: float) -> void:
 	var horizontal_speed := Vector2(velocity.x, velocity.z).length()
 	var bob_target := clampf(horizontal_speed / 7.0, 0.0, 1.0) if is_on_floor() and health > 0 else 0.0
 	camera_bob_strength = move_toward(camera_bob_strength, bob_target, delta * 8.0)
-	camera_bob_phase += delta * (15.0 if Input.is_key_pressed(KEY_SHIFT) else 11.0)
+	camera_bob_phase += delta * (15.0 if Input.is_action_pressed("sprint") else 11.0)
 	var shake_phase := float(Time.get_ticks_msec()) * 0.07
 	camera.position = Vector3(
-		sin(shake_phase) * mining_camera_shake + sin(camera_bob_phase * 0.5) * camera_bob_strength * 0.012,
-		1.62 + absf(cos(shake_phase)) * mining_camera_shake * 0.5 + sin(camera_bob_phase) * camera_bob_strength * 0.025,
+		sin(shake_phase) * mining_camera_shake + sin(camera_bob_phase * 0.5) * camera_bob_strength * 0.035,
+		1.62 + absf(cos(shake_phase)) * mining_camera_shake * 0.5 + sin(camera_bob_phase) * camera_bob_strength * 0.06,
 		0
 	)
+	camera.rotation.z = sin(camera_bob_phase * 0.5) * camera_bob_strength * 0.012
 	if is_instance_valid(held_tool_root) and held_tool_root.visible:
 		if get_tool_family(get_selected_hotbar_item()) == "sword" and tool_attack_time > 0.0:
 			var progress := 1.0 - tool_attack_time / 0.28
@@ -1619,8 +1625,10 @@ func _process(delta: float) -> void:
 func _physics_process(delta: float) -> void:
 	if not is_on_floor():
 		velocity.y -= 20.0 * delta
-	elif health > 0 and Input.is_key_pressed(KEY_SPACE):
+	elif health > 0 and Input.is_action_pressed("jump"):
 		velocity.y = 7.0
+		if is_instance_valid(audio_manager):
+			audio_manager.call("play_world_sound", "jump", global_position)
 
 	damage_knockback = damage_knockback.move_toward(Vector3.ZERO, delta * 10.0)
 	if crafting_panel.visible:
@@ -1637,12 +1645,9 @@ func _physics_process(delta: float) -> void:
 			update_mining(delta)
 		return
 
-	var input_direction := Vector2(
-		float(Input.is_key_pressed(KEY_D)) - float(Input.is_key_pressed(KEY_A)),
-		float(Input.is_key_pressed(KEY_S)) - float(Input.is_key_pressed(KEY_W))
-	)
+	var input_direction := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 	var direction := (transform.basis * Vector3(input_direction.x, 0, input_direction.y)).normalized()
-	var speed := 7.0 if Input.is_key_pressed(KEY_SHIFT) else 4.5
+	var speed := 7.0 if Input.is_action_pressed("sprint") else 4.5
 	if int(inventory.get("swift_charm", 0)) > 0:
 		speed += 1.5
 	velocity.x = direction.x * speed + damage_knockback.x
@@ -1655,6 +1660,8 @@ func _physics_process(delta: float) -> void:
 func take_damage(amount: int, attacker_position: Vector3 = Vector3.ZERO) -> void:
 	if health <= 0:
 		return
+	if is_instance_valid(audio_manager):
+		audio_manager.call("play_world_sound", "player_damage", global_position)
 	var armor := 0
 	match get_best_armor().get_slice("_", 0):
 		"copper":
@@ -1778,6 +1785,7 @@ func required_pickaxe_tier(block_type: String) -> int:
 
 
 func update_mining(delta: float) -> void:
+	mine_sound_timer = maxf(0.0, mine_sound_timer - delta)
 	var result := get_aim_result()
 	if result.is_empty():
 		clear_mining_overlay()
@@ -1829,6 +1837,10 @@ func update_mining(delta: float) -> void:
 		clear_mining_overlay()
 		return
 	mining_warning = ""
+	if mine_sound_timer <= 0.0:
+		if is_instance_valid(audio_manager):
+			audio_manager.call("play_world_sound", "mine_tap", global_position)
+		mine_sound_timer = 0.34
 	if not has_mining_target or target_cell != mining_target:
 		clear_mining_overlay()
 		mining_target = target_cell
@@ -1844,6 +1856,9 @@ func update_mining(delta: float) -> void:
 		voxel_world.call("set_mining_overlay", mining_target, mining_crack_stage)
 	if mining_progress >= duration:
 		var mined_type: String = voxel_world.call("break_block", mining_target)
+		if not mined_type.is_empty() and is_instance_valid(audio_manager):
+			var break_position: Vector3 = voxel_world.to_global(voxel_world.map_to_local(mining_target))
+			audio_manager.call("play_world_sound", "block_break", break_position)
 		if not mined_type.is_empty() and inventory.has(mined_type):
 			mining_impact_timer = 0.16
 			mining_camera_shake = 0.045
@@ -1851,7 +1866,7 @@ func update_mining(delta: float) -> void:
 			save_inventory()
 			update_hotbar()
 			show_message("+1 %s" % mined_type.replace("_", " ").capitalize())
-		stop_mining()
+		clear_mining_overlay()
 
 
 func clear_mining_overlay() -> void:
@@ -1898,6 +1913,9 @@ func place_target() -> void:
 		show_message("There's no room for a block there.")
 		return
 	if voxel_world.call("place_block", cell, item):
+		if is_instance_valid(audio_manager):
+			var place_position: Vector3 = voxel_world.to_global(voxel_world.map_to_local(cell))
+			audio_manager.call("play_world_sound", "block_place", place_position)
 		inventory[item] = count - 1
 		save_inventory()
 		update_hotbar()

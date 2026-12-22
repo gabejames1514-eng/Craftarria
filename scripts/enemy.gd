@@ -120,23 +120,21 @@ func setup(kind: String, player: CharacterBody3D) -> void:
 		body_material.emission_enabled = true
 		body_material.emission = Color(0.08, 0.42, 0.72)
 		body_material.emission_energy_multiplier = 1.1
-	body_visual = MeshInstance3D.new()
+	body_visual = $BodyVisual
 	body_visual.mesh = body_mesh
 	body_visual.material_override = body_material
 	body_visual.position.y = body_height * 0.5
 	base_visual_y = body_visual.position.y
-	add_child(body_visual)
 	if enemy_type == "slime" or enemy_type == "cave_slime":
 		add_slime_face(enemy_type == "cave_slime")
 	add_enemy_model_details()
 
-	var collision := CollisionShape3D.new()
+	var collision: CollisionShape3D = $CollisionShape3D
 	var capsule := CapsuleShape3D.new()
 	capsule.radius = body_radius
 	capsule.height = maxf(body_height, body_radius * 2.0)
 	collision.shape = capsule
 	collision.position.y = body_height * 0.5
-	add_child(collision)
 
 
 func add_enemy_model_details() -> void:
@@ -465,6 +463,9 @@ func _physics_process(delta: float) -> void:
 func take_hit(damage: int, hit_from: Vector3 = Vector3.ZERO) -> int:
 	if dying:
 		return health
+	var audio_manager := get_tree().get_first_node_in_group("audio_manager")
+	if is_instance_valid(audio_manager):
+		audio_manager.call("play_world_sound", "enemy_hit", global_position)
 	health -= damage
 	hit_flash = 0.18
 	attack_animation = 0.16

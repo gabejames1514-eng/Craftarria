@@ -1,0 +1,58 @@
+[gd_scene load_steps=9 format=3]
+
+[ext_resource type="Script" path="res://scripts/audio_manager.gd" id="1_audio"]
+[ext_resource type="AudioStreamWAV" path="res://audio/ui_click.wav" id="2_ui"]
+[ext_resource type="AudioStreamWAV" path="res://audio/mine_tap.wav" id="3_mine"]
+[ext_resource type="AudioStreamWAV" path="res://audio/block_break.wav" id="4_break"]
+[ext_resource type="AudioStreamWAV" path="res://audio/enemy_hit.wav" id="5_enemy"]
+[ext_resource type="AudioStreamWAV" path="res://audio/player_damage.wav" id="6_damage"]
+[ext_resource type="AudioStreamWAV" path="res://audio/block_place.wav" id="7_place"]
+[ext_resource type="AudioStreamWAV" path="res://audio/jump.wav" id="8_jump"]
+
+[node name="AudioManager" type="Node"]
+script = ExtResource("1_audio")
+ui_click_stream = ExtResource("2_ui")
+mine_tap_stream = ExtResource("3_mine")
+block_break_stream = ExtResource("4_break")
+enemy_hit_stream = ExtResource("5_enemy")
+player_damage_stream = ExtResource("6_damage")
+block_place_stream = ExtResource("7_place")
+jump_stream = ExtResource("8_jump")
+
+[node name="UIPlayer" type="AudioStreamPlayer" parent="."]
+
+[node name="MusicPlayer" type="AudioStreamPlayer" parent="."]
+
+[node name="WorldPlayers" type="Node" parent="."]
+
+[node name="WorldPlayer1" type="AudioStreamPlayer3D" parent="WorldPlayers"]
+max_distance = 18.0
+unit_size = 3.0
+
+[node name="WorldPlayer2" type="AudioStreamPlayer3D" parent="WorldPlayers"]
+max_distance = 18.0
+unit_size = 3.0
+
+[node name="WorldPlayer3" type="AudioStreamPlayer3D" parent="WorldPlayers"]
+max_distance = 18.0
+unit_size = 3.0
+
+[node name="WorldPlayer4" type="AudioStreamPlayer3D" parent="WorldPlayers"]
+max_distance = 18.0
+unit_size = 3.0
+
+[node name="WorldPlayer5" type="AudioStreamPlayer3D" parent="WorldPlayers"]
+max_distance = 18.0
+unit_size = 3.0
+
+[node name="WorldPlayer6" type="AudioStreamPlayer3D" parent="WorldPlayers"]
+max_distance = 18.0
+unit_size = 3.0
+
+[node name="WorldPlayer7" type="AudioStreamPlayer3D" parent="WorldPlayers"]
+max_distance = 18.0
+unit_size = 3.0
+
+[node name="WorldPlayer8" type="AudioStreamPlayer3D" parent="WorldPlayers"]
+max_distance = 18.0
+unit_size = 3.0

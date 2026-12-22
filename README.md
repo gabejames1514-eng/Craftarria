@@ -35,6 +35,18 @@ Unbreakable bedrock seals the bottom.
 The extension adds Godot language support to VS Code; the Godot app is still
 needed to open and run the game.
 
+## Editing the game
+
+Core objects are reusable Godot scenes in `scenes/`: edit the title screen in
+`main_menu.tscn`, player camera and collider in `player.tscn`, enemy body and
+collider in `enemy.tscn`, the procedural world node in `voxel_world.tscn`, and
+lighting in `world_environment.tscn`. Sound streams and effect volume are
+editable on `audio_manager.tscn`; replace its WAV files or adjust the manager
+in the Inspector. Original effects are included for UI clicks, mining, block
+break/place, jumping, and combat. Scripts remain responsible for gameplay and
+procedural terrain, so you can adjust scene layout, UI, and 3D properties in
+Godot without changing those systems.
+
 ## Run
 
 1. Open Godot and import this folder by selecting `project.godot`.
@@ -46,10 +58,10 @@ needed to open and run the game.
 
 - **W A S D** — move
 - **Mouse** — look around
-- **Space** — jump
-- **Shift** — run
-- **Hold left click** — mine a block; cracks, impact particles, and tool feedback
-  show mining progress and block breaks
+- **Space** — jump (the default `jump` action)
+- **Shift** — run (the default `sprint` action)
+- **Hold left click** — continuously mine blocks as you aim at them; cracks,
+  impact particles, and tool feedback show mining progress and block breaks
 - **Right click** — place the selected block
 - **1 / 2 / 3** — best owned pickaxe / axe / sword
 - **4** — torch; **5–0** — block stacks

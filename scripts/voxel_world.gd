@@ -24,7 +24,7 @@ const BLOCK_TYPES = [
 	"copper_ore", "iron_ore", "gold_ore", "snow", "moss",
 	"silver_ore", "moonstone_ore", "mossy_stone", "bedrock"
 ]
-const ENEMY_SCRIPT = preload("res://scripts/enemy.gd")
+const ENEMY_SCENE = preload("res://scenes/enemy.tscn")
 
 var blocks: Dictionary = {}
 var item_ids: Dictionary = {}
@@ -1159,8 +1159,7 @@ func find_cave_floor(x: int, z: int, top_y: int = -2, bottom_y: int = -WORLD_DEP
 
 
 func add_enemy(kind: String, spawn_position: Vector3, player: CharacterBody3D) -> void:
-	var enemy: CharacterBody3D = CharacterBody3D.new()
-	enemy.set_script(ENEMY_SCRIPT)
+	var enemy := ENEMY_SCENE.instantiate() as CharacterBody3D
 	enemy.call("setup", kind, player)
 	enemy.position = spawn_position
 	add_child(enemy)

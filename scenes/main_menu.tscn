@@ -1,0 +1,182 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://scripts/main_menu.gd" id="1_menu"]
+
+[sub_resource type="StyleBoxFlat" id="PanelStyle"]
+bg_color = Color(0.055, 0.09, 0.09, 0.98)
+border_color = Color(0.56, 0.69, 0.43, 0.72)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+corner_radius_top_left = 16
+corner_radius_top_right = 16
+corner_radius_bottom_right = 16
+corner_radius_bottom_left = 16
+
+[sub_resource type="StyleBoxFlat" id="PrimaryButton"]
+bg_color = Color(0.28, 0.4, 0.23, 1)
+border_color = Color(0.69, 0.8, 0.53, 0.65)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+content_margin_left = 8.0
+content_margin_top = 8.0
+content_margin_right = 8.0
+content_margin_bottom = 8.0
+
+[sub_resource type="StyleBoxFlat" id="PrimaryButtonHover"]
+bg_color = Color(0.38, 0.52, 0.29, 1)
+border_color = Color(0.69, 0.8, 0.53, 0.65)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+content_margin_left = 8.0
+content_margin_top = 8.0
+content_margin_right = 8.0
+content_margin_bottom = 8.0
+
+[sub_resource type="StyleBoxFlat" id="SecondaryButton"]
+bg_color = Color(0.12, 0.17, 0.16, 1)
+border_color = Color(0.69, 0.8, 0.53, 0.65)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+content_margin_left = 8.0
+content_margin_top = 8.0
+content_margin_right = 8.0
+content_margin_bottom = 8.0
+
+[node name="MainMenu" type="CanvasLayer"]
+script = ExtResource("1_menu")
+
+[node name="Layout" type="Control" parent="."]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Background" type="ColorRect" parent="Layout"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.025, 0.055, 0.06, 1)
+
+[node name="Accent" type="ColorRect" parent="Layout"]
+layout_mode = 1
+anchor_right = 0.012
+anchor_bottom = 1.0
+color = Color(0.64, 0.78, 0.39, 1)
+
+[node name="CenterPanel" type="PanelContainer" parent="Layout"]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -270.0
+offset_top = -270.0
+offset_right = 270.0
+offset_bottom = 270.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_styles/panel = SubResource("PanelStyle")
+
+[node name="Margins" type="MarginContainer" parent="Layout/CenterPanel"]
+layout_mode = 2
+theme_override_constants/margin_left = 38
+theme_override_constants/margin_top = 32
+theme_override_constants/margin_right = 38
+theme_override_constants/margin_bottom = 30
+
+[node name="Content" type="VBoxContainer" parent="Layout/CenterPanel/Margins"]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="Eyebrow" type="Label" parent="Layout/CenterPanel/Margins/Content"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.67, 0.78, 0.57, 1)
+theme_override_font_sizes/font_size = 12
+text = "A PROCEDURAL SURVIVAL ADVENTURE"
+horizontal_alignment = 1
+
+[node name="Title" type="Label" parent="Layout/CenterPanel/Margins/Content"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.91, 0.94, 0.79, 1)
+theme_override_font_sizes/font_size = 46
+text = "CRAFTARRIA"
+horizontal_alignment = 1
+
+[node name="Subtitle" type="Label" parent="Layout/CenterPanel/Margins/Content"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.72, 0.79, 0.73, 1)
+theme_override_font_sizes/font_size = 13
+text = "DIG DEEP. BUILD BIG. SURVIVE."
+horizontal_alignment = 1
+
+[node name="Separator" type="HSeparator" parent="Layout/CenterPanel/Margins/Content"]
+layout_mode = 2
+
+[node name="WorldLabel" type="Label" parent="Layout/CenterPanel/Margins/Content"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.84, 0.88, 0.79, 1)
+theme_override_font_sizes/font_size = 14
+text = "READY TO EXPLORE   |   My World"
+horizontal_alignment = 1
+
+[node name="ContinueButton" type="Button" parent="Layout/CenterPanel/Margins/Content"]
+custom_minimum_size = Vector2(0, 52)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.95, 0.96, 0.88, 1)
+theme_override_colors/font_hover_color = Color(1, 1, 1, 1)
+theme_override_font_sizes/font_size = 16
+theme_override_styles/normal = SubResource("PrimaryButton")
+theme_override_styles/hover = SubResource("PrimaryButtonHover")
+theme_override_styles/pressed = SubResource("SecondaryButton")
+text = "CONTINUE"
+
+[node name="Controls" type="Label" parent="Layout/CenterPanel/Margins/Content"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.7, 0.76, 0.72, 1)
+theme_override_constants/line_spacing = 5
+theme_override_font_sizes/font_size = 12
+text = "WASD  MOVE     SPACE  JUMP\nLEFT CLICK  MINE / ATTACK     RIGHT CLICK  PLACE\nC  CRAFT     I  INVENTORY     K  WORLD SAVES"
+horizontal_alignment = 1
+
+[node name="WorldsHint" type="Label" parent="Layout/CenterPanel/Margins/Content"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.55, 0.65, 0.61, 1)
+theme_override_font_sizes/font_size = 12
+text = "Create or load worlds after entering with K."
+horizontal_alignment = 1
+
+[node name="QuitButton" type="Button" parent="Layout/CenterPanel/Margins/Content"]
+custom_minimum_size = Vector2(0, 42)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.95, 0.96, 0.88, 1)
+theme_override_font_sizes/font_size = 13
+theme_override_styles/normal = SubResource("SecondaryButton")
+theme_override_styles/hover = SubResource("PrimaryButtonHover")
+theme_override_styles/pressed = SubResource("SecondaryButton")
+text = "QUIT GAME"
