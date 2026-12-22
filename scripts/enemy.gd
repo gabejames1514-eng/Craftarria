@@ -18,9 +18,12 @@ var body_visual: MeshInstance3D
 var body_material: StandardMaterial3D
 var body_color := Color.WHITE
 var base_visual_y := 0.0
-var wings: Array[MeshInstance3D] = []
+var wings: Array[Node3D] = []
 var wing_sides: Array[int] = []
 var legs: Array[MeshInstance3D] = []
+var arms: Array[MeshInstance3D] = []
+var wisp_tails: Array[MeshInstance3D] = []
+var wisp_halo: MeshInstance3D
 
 
 func setup(kind: String, player: CharacterBody3D) -> void:
@@ -71,14 +74,52 @@ func setup(kind: String, player: CharacterBody3D) -> void:
 			move_speed = 2.8
 			attack_damage = 12
 			body_color = Color(0.22, 0.19, 0.24)
+			body_mesh = SphereMesh.new()
+			(body_mesh as SphereMesh).radius = 0.43
+			(body_mesh as SphereMesh).height = 0.58
+			body_height = 0.58
+			body_radius = 0.4
+		"forest_boar":
+			health = 68
+			move_speed = 3.0
+			attack_damage = 14
+			attack_range = 1.55
+			body_color = Color(0.52, 0.29, 0.18)
+			body_mesh = SphereMesh.new()
+			(body_mesh as SphereMesh).radius = 0.5
+			(body_mesh as SphereMesh).height = 0.8
+			body_height = 0.76
+			body_radius = 0.46
+		"frost_wisp":
+			health = 38
+			move_speed = 3.2
+			attack_damage = 10
+			attack_range = 1.5
+			is_flying = true
+			body_color = Color(0.35, 0.78, 0.98)
+			body_mesh = SphereMesh.new()
+			(body_mesh as SphereMesh).radius = 0.38
+			(body_mesh as SphereMesh).height = 0.76
+			body_height = 0.76
+			body_radius = 0.34
+		"deep_guardian":
+			health = 180
+			move_speed = 1.65
+			attack_damage = 23
+			attack_range = 1.8
+			body_color = Color(0.31, 0.34, 0.38)
 			body_mesh = BoxMesh.new()
-			(body_mesh as BoxMesh).size = Vector3(0.65, 0.35, 0.75)
-			body_height = 0.5
-			body_radius = 0.36
+			(body_mesh as BoxMesh).size = Vector3(1.15, 1.4, 1.05)
+			body_height = 1.4
+			body_radius = 0.65
 
 	body_material = StandardMaterial3D.new()
 	body_material.albedo_color = body_color
 	body_material.roughness = 0.9
+	if enemy_type == "frost_wisp":
+		body_material.emission_enabled = true
+		body_material.emission = Color(0.08, 0.42, 0.72)
+		body_material.emission_energy_multiplier = 1.1
 	body_visual = MeshInstance3D.new()
 	body_visual.mesh = body_mesh
 	body_visual.material_override = body_material
@@ -87,30 +128,7 @@ func setup(kind: String, player: CharacterBody3D) -> void:
 	add_child(body_visual)
 	if enemy_type == "slime" or enemy_type == "cave_slime":
 		add_slime_face(enemy_type == "cave_slime")
-
-	if enemy_type == "cave_bat":
-		for side in [-1, 1]:
-			var wing := MeshInstance3D.new()
-			var wing_mesh := BoxMesh.new()
-			wing_mesh.size = Vector3(0.42, 0.06, 0.34)
-			wing.mesh = wing_mesh
-			wing.material_override = body_material
-			wing.position = Vector3(0.34 * side, body_height * 0.5, 0)
-			add_child(wing)
-			wings.append(wing)
-			wing_sides.append(side)
-	elif enemy_type == "cave_spider":
-		for side in [-1, 1]:
-			for leg_index in range(3):
-				var leg := MeshInstance3D.new()
-				var leg_mesh := BoxMesh.new()
-				leg_mesh.size = Vector3(0.42, 0.08, 0.08)
-				leg.mesh = leg_mesh
-				leg.material_override = body_material
-				leg.position = Vector3(0.36 * side, 0.18, (leg_index - 1) * 0.23)
-				leg.rotation.y = side * 0.35
-				add_child(leg)
-				legs.append(leg)
+	add_enemy_model_details()
 
 	var collision := CollisionShape3D.new()
 	var capsule := CapsuleShape3D.new()
@@ -119,6 +137,177 @@ func setup(kind: String, player: CharacterBody3D) -> void:
 	collision.shape = capsule
 	collision.position.y = body_height * 0.5
 	add_child(collision)
+
+
+func add_enemy_model_details() -> void:
+	match enemy_type:
+		"forest_boar":
+			add_boar_details()
+		"cave_bat":
+			add_bat_details()
+		"cave_spider":
+			add_spider_details()
+		"frost_wisp":
+			add_wisp_details()
+		"deep_guardian":
+			add_guardian_details()
+
+
+func add_boar_details() -> void:
+	body_visual.scale = Vector3(1.15, 0.85, 1.45)
+	var head_material := make_part_material(Color(0.61, 0.35, 0.21))
+	var muzzle_material := make_part_material(Color(0.72, 0.47, 0.32))
+	var tusk_material := make_part_material(Color(0.96, 0.85, 0.6))
+	var eye_material := make_part_material(Color(0.06, 0.035, 0.025))
+	add_sphere_part(body_visual, 0.29, 0.5, head_material, Vector3(0, 0.08, -0.5), Vector3(1.0, 0.95, 1.15))
+	add_sphere_part(body_visual, 0.18, 0.32, muzzle_material, Vector3(0, -0.01, -0.77), Vector3(1.25, 0.78, 0.9))
+	for side in [-1, 1]:
+		add_cone_part(body_visual, 0.105, 0.015, 0.22, tusk_material, Vector3(0.19 * side, -0.08, -0.75), Vector3(0, 0, deg_to_rad(20 * side)))
+		add_sphere_part(body_visual, 0.055, 0.11, eye_material, Vector3(0.19 * side, 0.16, -0.66), Vector3.ONE)
+		add_cone_part(body_visual, 0.11, 0.015, 0.19, head_material, Vector3(0.2 * side, 0.31, -0.43), Vector3(0, 0, deg_to_rad(-20 * side)))
+	for side in [-1, 1]:
+		for front in [-1, 1]:
+			var leg_mesh := BoxMesh.new()
+			leg_mesh.size = Vector3(0.17, 0.38, 0.2)
+			var leg := add_model_part(body_visual, leg_mesh, body_material, Vector3(0.27 * side, -0.28, 0.29 * front))
+			legs.append(leg)
+
+
+func add_bat_details() -> void:
+	var membrane_material := make_part_material(Color(0.24, 0.16, 0.35, 0.88))
+	membrane_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	membrane_material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var bone_material := make_part_material(Color(0.64, 0.53, 0.76))
+	var eye_material := make_glowing_material(Color(0.95, 0.18, 0.27), Color(0.7, 0.04, 0.08), 1.5)
+	for side in [-1, 1]:
+		var wing := Node3D.new()
+		wing.position = Vector3(0.2 * side, 0.03, 0.02)
+		body_visual.add_child(wing)
+		var membrane := PlaneMesh.new()
+		membrane.size = Vector2(0.78, 0.52)
+		add_model_part(wing, membrane, membrane_material, Vector3(0.22 * side, 0, 0))
+		var spar_mesh := BoxMesh.new()
+		spar_mesh.size = Vector3(0.62, 0.035, 0.035)
+		for finger in range(3):
+			var spar := add_model_part(wing, spar_mesh, bone_material, Vector3(0.27 * side, 0, (finger - 1) * 0.13))
+			spar.rotation.y = deg_to_rad(float((finger - 1) * 12))
+		var ear_mesh := CylinderMesh.new()
+		ear_mesh.top_radius = 0.005
+		ear_mesh.bottom_radius = 0.09
+		ear_mesh.height = 0.25
+		var ear := add_model_part(body_visual, ear_mesh, body_material, Vector3(0.16 * side, 0.3, -0.03))
+		ear.rotation.z = deg_to_rad(12 * side)
+		add_sphere_part(body_visual, 0.045, 0.09, eye_material, Vector3(0.1 * side, 0.08, -0.27), Vector3.ONE)
+		wings.append(wing)
+		wing_sides.append(side)
+
+
+func add_spider_details() -> void:
+	body_visual.scale = Vector3(1.0, 0.8, 1.25)
+	var head_material := make_part_material(Color(0.31, 0.27, 0.33))
+	var eye_material := make_glowing_material(Color(0.96, 0.12, 0.17), Color(0.7, 0.02, 0.04), 1.3)
+	var fang_material := make_part_material(Color(0.78, 0.76, 0.72))
+	add_sphere_part(body_visual, 0.25, 0.38, head_material, Vector3(0, 0.03, -0.4), Vector3(1.0, 0.85, 1.15))
+	for side in [-1, 1]:
+		for eye_index in range(2):
+			add_sphere_part(body_visual, 0.055, 0.11, eye_material, Vector3(0.12 * side, 0.1 + eye_index * 0.06, -0.59), Vector3.ONE)
+		add_cone_part(body_visual, 0.075, 0.008, 0.18, fang_material, Vector3(0.13 * side, -0.12, -0.55), Vector3(deg_to_rad(20), 0, deg_to_rad(-18 * side)))
+		for leg_index in range(4):
+			var leg_mesh := BoxMesh.new()
+			leg_mesh.size = Vector3(0.42, 0.075, 0.075)
+			var z_offset := (leg_index - 1.5) * 0.19
+			var leg := add_model_part(body_visual, leg_mesh, body_material, Vector3(0.37 * side, -0.06, z_offset))
+			leg.rotation.y = deg_to_rad(24 * side * (1 if leg_index < 2 else -1))
+			legs.append(leg)
+
+
+func add_wisp_details() -> void:
+	var eye_material := make_glowing_material(Color(0.03, 0.1, 0.2), Color(0.0, 0.03, 0.12), 0.8)
+	var aura_material := make_glowing_material(Color(0.25, 0.87, 1.0, 0.6), Color(0.03, 0.42, 0.78), 1.4)
+	for side in [-1, 1]:
+		add_sphere_part(body_visual, 0.065, 0.13, eye_material, Vector3(0.12 * side, 0.05, -0.3), Vector3.ONE)
+	var halo := TorusMesh.new()
+	halo.inner_radius = 0.27
+	halo.outer_radius = 0.32
+	wisp_halo = add_model_part(body_visual, halo, aura_material, Vector3(0, 0.2, 0), Vector3.ONE, Vector3(deg_to_rad(72), 0, 0))
+	wisp_halo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for index in range(3):
+		var tail := CylinderMesh.new()
+		tail.top_radius = 0.01
+		tail.bottom_radius = 0.11 - index * 0.02
+		tail.height = 0.42 - index * 0.04
+		var tail_part := add_model_part(body_visual, tail, body_material, Vector3((index - 1) * 0.17, -0.35, 0.04))
+		tail_part.rotation.z = deg_to_rad((index - 1) * 18)
+		wisp_tails.append(tail_part)
+
+
+func add_guardian_details() -> void:
+	var plate_material := make_part_material(Color(0.43, 0.47, 0.52))
+	var dark_material := make_part_material(Color(0.19, 0.22, 0.27))
+	var core_material := make_glowing_material(Color(0.22, 0.93, 1.0), Color(0.04, 0.62, 0.9), 2.2)
+	var eye_material := make_glowing_material(Color(1.0, 0.43, 0.12), Color(0.9, 0.13, 0.02), 1.4)
+	var head_mesh := BoxMesh.new()
+	head_mesh.size = Vector3(0.64, 0.58, 0.62)
+	add_model_part(body_visual, head_mesh, plate_material, Vector3(0, 0.91, -0.05))
+	for side in [-1, 1]:
+		add_sphere_part(body_visual, 0.065, 0.13, eye_material, Vector3(0.17 * side, 0.96, -0.37), Vector3.ONE)
+		var shoulder_mesh := BoxMesh.new()
+		shoulder_mesh.size = Vector3(0.45, 0.4, 0.48)
+		add_model_part(body_visual, shoulder_mesh, plate_material, Vector3(0.68 * side, 0.4, 0))
+		var arm_mesh := BoxMesh.new()
+		arm_mesh.size = Vector3(0.31, 0.72, 0.34)
+		var arm := add_model_part(body_visual, arm_mesh, dark_material, Vector3(0.77 * side, -0.13, 0.02))
+		arms.append(arm)
+		var leg_mesh := BoxMesh.new()
+		leg_mesh.size = Vector3(0.34, 0.54, 0.38)
+		add_model_part(body_visual, leg_mesh, dark_material, Vector3(0.34 * side, -0.87, 0.02))
+		add_cone_part(body_visual, 0.16, 0.01, 0.32, plate_material, Vector3(0.53 * side, 0.7, 0.08), Vector3(0, 0, deg_to_rad(-16 * side)))
+	var core_mesh := SphereMesh.new()
+	core_mesh.radius = 0.19
+	core_mesh.height = 0.38
+	add_model_part(body_visual, core_mesh, core_material, Vector3(0, 0.18, -0.55))
+
+
+func make_part_material(color: Color) -> StandardMaterial3D:
+	var material := StandardMaterial3D.new()
+	material.albedo_color = color
+	material.roughness = 0.85
+	return material
+
+
+func make_glowing_material(color: Color, emission: Color, energy: float) -> StandardMaterial3D:
+	var material := make_part_material(color)
+	material.emission_enabled = true
+	material.emission = emission
+	material.emission_energy_multiplier = energy
+	return material
+
+
+func add_sphere_part(parent: Node3D, radius: float, height: float, material: Material, part_position: Vector3, part_scale: Vector3) -> MeshInstance3D:
+	var mesh := SphereMesh.new()
+	mesh.radius = radius
+	mesh.height = height
+	return add_model_part(parent, mesh, material, part_position, part_scale)
+
+
+func add_cone_part(parent: Node3D, bottom_radius: float, top_radius: float, height: float, material: Material, part_position: Vector3, part_rotation: Vector3) -> MeshInstance3D:
+	var mesh := CylinderMesh.new()
+	mesh.bottom_radius = bottom_radius
+	mesh.top_radius = top_radius
+	mesh.height = height
+	mesh.radial_segments = 6
+	return add_model_part(parent, mesh, material, part_position, Vector3.ONE, part_rotation)
+
+
+func add_model_part(parent: Node3D, mesh: Mesh, material: Material, part_position: Vector3, part_scale: Vector3 = Vector3.ONE, part_rotation: Vector3 = Vector3.ZERO) -> MeshInstance3D:
+	var part := MeshInstance3D.new()
+	part.mesh = mesh
+	part.material_override = material
+	part.position = part_position
+	part.scale = part_scale
+	part.rotation = part_rotation
+	parent.add_child(part)
+	return part
 
 
 func add_slime_face(cave_variant: bool) -> void:
@@ -177,8 +366,11 @@ func _process(delta: float) -> void:
 	animation_clock += delta
 	attack_animation = maxf(0.0, attack_animation - delta)
 	hit_flash = maxf(0.0, hit_flash - delta)
+	var movement_amount := clampf(Vector2(velocity.x, velocity.z).length() / maxf(move_speed, 0.1), 0.0, 1.0)
 	if is_instance_valid(body_material):
 		body_material.albedo_color = Color(1.0, 0.9, 0.82) if hit_flash > 0.0 else body_color
+		if enemy_type == "frost_wisp":
+			body_material.emission_energy_multiplier = 0.8 + (sin(animation_clock * 3.5) + 1.0) * 0.25
 
 	if (enemy_type == "slime" or enemy_type == "cave_slime") and is_instance_valid(body_visual):
 		var pulse := sin(animation_clock * 5.0)
@@ -187,18 +379,38 @@ func _process(delta: float) -> void:
 		body_visual.position.y = base_visual_y + absf(pulse) * 0.035
 	elif enemy_type == "cave_bat":
 		for index in range(wings.size()):
-			wings[index].rotation.z = wing_sides[index] * (0.25 + sin(animation_clock * 18.0 + index) * 0.7)
+			var flap_rate := 16.0 + movement_amount * 8.0
+			wings[index].rotation.z = wing_sides[index] * (0.35 + sin(animation_clock * flap_rate + index) * 0.78)
 		body_visual.position.y = base_visual_y + sin(animation_clock * 6.0) * 0.06
+		body_visual.rotation.z = sin(animation_clock * 4.0) * 0.06 * movement_amount
 	elif enemy_type == "cave_spider":
 		for index in range(legs.size()):
 			var side := -1.0 if index % 2 == 0 else 1.0
-			legs[index].rotation.z = side * 0.25 + sin(animation_clock * 14.0 + index) * 0.2
+			var gait_phase := animation_clock * (9.0 + movement_amount * 8.0) + float(index % 4) * PI * 0.5
+			legs[index].rotation.z = side * 0.25 + sin(gait_phase) * (0.08 + movement_amount * 0.34)
 		body_visual.position.y = base_visual_y + absf(sin(animation_clock * 10.0)) * 0.025
+	elif enemy_type == "forest_boar":
+		var stride := sin(animation_clock * 11.0) * movement_amount * 0.42
+		for index in range(legs.size()):
+			legs[index].rotation.x = stride if index % 2 == 0 else -stride
+		body_visual.position.y = base_visual_y + sin(animation_clock * 5.0) * 0.012 + absf(stride) * 0.05
+		body_visual.rotation.z = sin(animation_clock * 11.0) * movement_amount * 0.035
+	elif enemy_type == "frost_wisp":
+		body_visual.position.y = base_visual_y + sin(animation_clock * 3.5) * 0.12
+		if is_instance_valid(wisp_halo):
+			wisp_halo.rotation.y += delta * 1.8
+		for index in range(wisp_tails.size()):
+			wisp_tails[index].rotation.z = sin(animation_clock * 4.0 + index) * 0.2 + float(index - 1) * 0.18
+	elif enemy_type == "deep_guardian":
+		body_visual.position.y = base_visual_y + sin(animation_clock * 1.8) * 0.025
+		for index in range(arms.size()):
+			var attack_lift := clampf(attack_animation / 0.28, 0.0, 1.0) * 0.62
+			arms[index].rotation.x = sin(animation_clock * 1.8 + index * PI) * 0.035 - attack_lift
 
-	if attack_animation > 0.0:
-		body_visual.position.x = sin(attack_animation * 18.0) * 0.08
-	else:
-		body_visual.position.x = 0.0
+	var attack_weight := clampf(attack_animation / 0.28, 0.0, 1.0)
+	body_visual.position.x = sin(animation_clock * 18.0) * attack_weight * 0.08
+	body_visual.position.z = -attack_weight * 0.1
+	body_visual.rotation.x = attack_weight * 0.22
 
 
 func _physics_process(delta: float) -> void:

@@ -1,22 +1,29 @@
 # Craftarria
 
 A small, native 3D block-building game made with Godot 4. It is a project folder,
-not a browser game. The world is larger, blocks have procedural pixel textures,
-and each saved world has a deterministic procedural seed that generates its terrain,
-caves, ores, trees, decorations, and enemies. Falling off the terrain leads to a safe
+not a browser game. Each saved world has a deterministic seed and streams endless
+16×16 terrain chunks across a five-by-five chunk area around you; distant chunks
+unload and regenerate from the same seed, while your block edits persist. Procedural terrain includes rolling
+landscapes, snowy and mossy biomes, caves, ore veins, ruins, trees, glowing
+mushrooms, crystals, and stalactites.
+
+Survival features include a day/night cycle, placeable torches, crafting, healing
+tonics, and recognizable creatures such as slimes, winged cave bats, eight-legged
+spiders, tusked forest boars, glowing frost wisps, and the armored Deep Guardian.
+Copper, iron, silver, gold, and moonstone support matching pickaxes, axes, swords,
+and armor; stronger tools mine faster and unlock deeper ores, while better armor
+reduces more damage. The Swift Charm increases movement speed, and tonics restore
+health. Enemies have distinct movement and attack animations. A loading screen
+tracks initial terrain generation. Falling below the world leads to a safe
 landing instead of death or respawning.
-The survival mode has caves, a day/night cycle, placeable torches, limited block
-stacks, visible copper tools, progressive mining cracks, and three enemies:
-slimes, cave bats, and cave spiders. Deep copper veins can be mined with the
-copper pickaxe, alongside iron and gold ores deeper underground; all three can
-be refined into ingots in the crafting menu. A separate
-inventory screen lists tools, blocks, resources, and enemy drops. Sword
-swings, enemy hit reactions, knockback, and enemy movement animations make
-combat more responsive.
-Caves now have connected chambers, winding tunnels, a surface sinkhole,
-glowing mushrooms, crystal clusters, and hanging stalactites. Multiple slimes
-roam the surface and caves; crystal-backed cave slimes are tougher and drop gel.
-Torches are separate placeable props with their own light, not full block cubes.
+
+Caves open to the surface through scattered, sloping entrances and lead into
+twisting passages and small chambers rather than broad horizontal voids. Bedrock
+is at depth 72, four times its former depth. The three increasingly dangerous
+tiers are the Upper Caverns, the Echoing Depths, and the Crystal Abyss, with ores
+and the Deep Guardian growing more formidable farther down. Depth and cave layer
+are shown on the HUD; a Guardian Core can be used to craft Abyssal Armor.
+Unbreakable bedrock seals the bottom.
 
 ## What you need
 
@@ -32,7 +39,8 @@ needed to open and run the game.
 
 1. Open Godot and import this folder by selecting `project.godot`.
 2. Press **F5** to run the project (or open `main.tscn` and press **F6**).
-3. Click inside the game to capture the mouse.
+3. Choose **Continue** on the title screen to enter your active world.
+4. Click inside the game to capture the mouse.
 
 ## Controls
 
@@ -40,17 +48,21 @@ needed to open and run the game.
 - **Mouse** — look around
 - **Space** — jump
 - **Shift** — run
-- **Hold left click** — mine a block; cracks show mining progress
+- **Hold left click** — mine a block; cracks, impact particles, and tool feedback
+  show mining progress and block breaks
 - **Right click** — place the selected block
-- **1 / 2 / 3** — copper pickaxe / axe / shortsword
+- **1 / 2 / 3** — best owned pickaxe / axe / sword
 - **4** — torch; **5–0** — block stacks
 - **Mouse wheel** or click a hotbar slot — select an item
 - **C** — open / close the crafting tab; select a recipe to see costs, then craft
+- **H** — drink a healing tonic
 - **I** — open / close your inventory; item counts are shown in slots, and clicking a hotbar item selects it
 - **K** — open world saves; create named worlds, save, or load a selected world
 - **Esc** — close a menu or release the mouse
-- **Copper pickaxe** — mine stone and all ores; **copper axe** — mine wood
-- **Copper shortsword** — attack enemies; copper armor reduces incoming damage
+- **Pickaxe tiers** — copper mines copper and iron; iron reaches silver, silver
+  reaches gold, and gold reaches moonstone
+- **Axe** — mine wood faster as you upgrade; **swords** — attack enemies
+- **Armor** — automatically equips your strongest owned set
 - **R** — recover with partial health if enemies knock you down (at the same spot)
 
 Health is shown as hearts; ores, ingots, armor, and enemy drops are shown in

@@ -1,3 +1,6 @@
 res://README.md
 res://scripts/voxel_world.gd
 res://main.tscn
+res://scripts/enemy.gd
+res://scripts/main.gd
+res://scripts/player.gd
