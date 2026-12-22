@@ -25,34 +25,7 @@ and the Deep Guardian growing more formidable farther down. Depth and cave layer
 are shown on the HUD; a Guardian Core can be used to craft Abyssal Armor.
 Unbreakable bedrock seals the bottom.
 
-## What you need
 
-- Install **Godot 4.x** from [godotengine.org/download](https://godotengine.org/download/).
-- Optional for editing in VS Code: install
-  [Godot Tools](https://marketplace.visualstudio.com/items?itemName=geequlim.godot-tools)
-  (`geequlim.godot-tools`) from the VS Code Extensions view.
-
-The extension adds Godot language support to VS Code; the Godot app is still
-needed to open and run the game.
-
-## Editing the game
-
-Core objects are reusable Godot scenes in `scenes/`: edit the title screen in
-`main_menu.tscn`, player camera and collider in `player.tscn`, enemy body and
-collider in `enemy.tscn`, the procedural world node in `voxel_world.tscn`, and
-lighting in `world_environment.tscn`. Sound streams and effect volume are
-editable on `audio_manager.tscn`; replace its WAV files or adjust the manager
-in the Inspector. Original effects are included for UI clicks, mining, block
-break/place, jumping, and combat. Scripts remain responsible for gameplay and
-procedural terrain, so you can adjust scene layout, UI, and 3D properties in
-Godot without changing those systems.
-
-## Run
-
-1. Open Godot and import this folder by selecting `project.godot`.
-2. Press **F5** to run the project (or open `main.tscn` and press **F6**).
-3. Choose **Continue** on the title screen to enter your active world.
-4. Click inside the game to capture the mouse.
 
 ## Controls
 
